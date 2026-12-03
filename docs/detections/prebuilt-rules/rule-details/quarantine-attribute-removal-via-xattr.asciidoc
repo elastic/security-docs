@@ -1,0 +1,81 @@
+[[quarantine-attribute-removal-via-xattr]]
+=== Quarantine Attribute Removal via Xattr
+
+Identifies the xattr utility used to delete the com.apple.quarantine extended attribute or to clear all extended attributes of a file on macOS. Removing the quarantine attribute from a downloaded application or script prevents Gatekeeper from assessing it on first launch. This is also done by developers and package managers, so each match produces a building block signal for correlation.
+
+*Rule type*: query
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://www.sophos.com/blog/why-amos-matters-the-macos-malware-stealing-data-at-scale
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Defense Evasion
+* Rule Type: BBR
+* Data Source: Elastic Defend
+* Rule Type: Custom Query (KQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+event.category:process and host.os.type:macos and event.type:start and event.action:exec and
+process.name:xattr and process.args:(-*c* or ("com.apple.quarantine" and -*d*)) and
+not process.parent.executable:(
+  /opt/homebrew/Library/Homebrew/vendor/portable-ruby/*/bin/ruby or
+  /usr/local/Homebrew/Library/Homebrew/vendor/portable-ruby/*/bin/ruby
+) and
+not process.Ext.effective_parent.executable:(
+  "/Applications/Cursor.app/Contents/MacOS/Cursor" or
+  "/Applications/Claude.app/Contents/MacOS/Claude" or
+  "/Applications/Codex.app/Contents/MacOS/Codex" or
+  "/Applications/Codex.app/Contents/MacOS/ChatGPT" or
+  "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT" or
+  "/Applications/OpenCode.app/Contents/MacOS/OpenCode"
+)
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Defense Evasion
+** ID: TA0005
+** Reference URL: https://attack.mitre.org/tactics/TA0005/
+* Technique:
+** Name: Subvert Trust Controls
+** ID: T1553
+** Reference URL: https://attack.mitre.org/techniques/T1553/
+* Sub-technique:
+** Name: Gatekeeper Bypass
+** ID: T1553.001
+** Reference URL: https://attack.mitre.org/techniques/T1553/001/

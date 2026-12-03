@@ -1,0 +1,104 @@
+[[file-transfer-utility-launched-with-remote-target-or-unusual-parent-on-macos]]
+=== File Transfer Utility Launched with Remote Target or Unusual Parent on macOS
+
+Detects file transfer utilities on macOS that are started with a remote target or from an unusual parent. Attackers use scp, sftp, ftp, and rsync to pull tools from a remote host or push collected data out, including `rsync -r user@host:remote local` and `rsync -r local user@host:remote`. The rule matches when one of these utilities is given a `user@host` operand or a transfer URL, or when it is started by a script-like parent or by an untrusted or unsigned parent running from a user-writable path. Each matching process start produces one signal with full process context for correlation.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://unit42.paloaltonetworks.com/unique-popular-techniques-lateral-movement-macos/
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Exfiltration
+* Tactic: Command and Control
+* Tactic: Lateral Movement
+* Data Source: Elastic Defend
+* Rule Type: BBR
+* Rule Type: Event Correlation (EQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
+  process.name in ("scp", "ftp", "sftp", "sftp-server", "rsync") and
+  (
+    /* remote operand: user@host:path on any utility, user@host on sftp or ftp, or a transfer URL */
+    process.args like ("?*@?*:*", "rsync://*", "scp://*", "sftp://*", "ftp://*") or
+    (process.name in ("sftp", "ftp") and process.args like "?*@?*") or
+    (process.name in ("scp", "rsync") and process.args like ("?*:/*", "?*:~*", "?*:.*")) or
+    /* script-like parent, or untrusted parent in a user-writable path */
+    (
+      process.parent.name in ("osascript", "node", "perl", "ruby") or
+      process.parent.name like (
+        "python*", ".*", "*.sh", "*.command", "*.scpt", "*.py", "*.rb", "*.pl", "*.lua*", "*.php*", "*.js"
+      ) or
+      (
+        process.parent.executable like (
+          "/tmp/*", "/private/tmp/*", "/var/tmp/*", "/private/var/tmp/*", "/var/folders/*",
+          "/private/var/folders/*", "/Users/Shared/*", "/Users/*/Downloads/*", "/Users/*/Library/*",
+          "/Users/*/.*", "/var/root/*", "/private/var/root/*", "/Library/WebServer/*"
+        ) and
+        not (process.parent.code_signature.trusted == true and process.parent.code_signature.team_id != null)
+      )
+    )
+  )
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Exfiltration
+** ID: TA0010
+** Reference URL: https://attack.mitre.org/tactics/TA0010/
+* Technique:
+** Name: Exfiltration Over Alternative Protocol
+** ID: T1048
+** Reference URL: https://attack.mitre.org/techniques/T1048/
+* Tactic:
+** Name: Command and Control
+** ID: TA0011
+** Reference URL: https://attack.mitre.org/tactics/TA0011/
+* Technique:
+** Name: Ingress Tool Transfer
+** ID: T1105
+** Reference URL: https://attack.mitre.org/techniques/T1105/
+* Tactic:
+** Name: Lateral Movement
+** ID: TA0008
+** Reference URL: https://attack.mitre.org/tactics/TA0008/
+* Technique:
+** Name: Lateral Tool Transfer
+** ID: T1570
+** Reference URL: https://attack.mitre.org/techniques/T1570/

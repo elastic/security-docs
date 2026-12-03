@@ -1,0 +1,72 @@
+[[program-execution-via-launchctl-submit]]
+=== Program Execution via Launchctl Submit
+
+Identifies the legacy launchctl submit subcommand used to hand a program to launchd under a chosen job label on macOS. The submitted job runs detached from the calling process and launchd restarts it when it exits, without a property list on disk. Adversaries use it to proxy execution through launchd and to keep a payload running under a label that imitates a legitimate service. This is also done by administration and management tooling, so each match produces a building block signal for correlation.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://www.loobins.io/binaries/launchctl/
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Execution
+* Rule Type: BBR
+* Data Source: Elastic Defend
+* Rule Type: Event Correlation (EQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
+ process.name == "launchctl" and process.args == "submit" and process.args == "-l" and
+ not process.Ext.effective_parent.executable like
+                ("/Library/Application Support/JAMF/Jamf.app/Contents/MacOS/JamfDaemon.app/Contents/MacOS/JamfDaemon",
+                 "/usr/local/jamf/bin/jamf")
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Execution
+** ID: TA0002
+** Reference URL: https://attack.mitre.org/tactics/TA0002/
+* Technique:
+** Name: System Services
+** ID: T1569
+** Reference URL: https://attack.mitre.org/techniques/T1569/
+* Sub-technique:
+** Name: Launchctl
+** ID: T1569.001
+** Reference URL: https://attack.mitre.org/techniques/T1569/001/

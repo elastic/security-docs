@@ -1,0 +1,102 @@
+[[hardware-and-virtualization-discovery-via-built-in-tools]]
+=== Hardware and Virtualization Discovery via Built-In Tools
+
+Identifies the first time a parent process uses sysctl, system_profiler or ioreg on a macOS host to read the hardware model, the hypervisor flag or a full hardware report. Malware reads these values to fingerprint the system and to detect a virtual machine or analysis sandbox before it continues execution.
+
+*Rule type*: new_terms
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 60m
+
+*Searches indices from*: now-119m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://evasions.checkpoint.com/src/MacOS/macos.html
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Discovery
+* Tactic: Defense Evasion
+* Rule Type: BBR
+* Data Source: Elastic Defend
+* Rule Type: New Terms
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+event.category:process and host.os.type:macos and event.type:start and event.action:exec and (
+  (process.name:sysctl and process.args:(hw.model or kern.hv_vmm_present)) or
+  (process.name:system_profiler and (process.args:(SPHardwareDataType or SPDisplaysDataType) or process.args_count:1)) or
+  (process.name:ioreg and process.args:"-l")
+) and
+not process.args:"-nospawn" and
+not process.parent.name:(system_profiler or SubmitDiagInfo) and
+not process.Ext.effective_parent.executable:(
+  "/Library/Application Support/JAMF/Jamf.app/Contents/MacOS/JamfDaemon.app/Contents/MacOS/JamfDaemon" or
+  "/Library/Application Support/JAMF/Jamf.app/Contents/MacOS/JamfManagementService.app/Contents/MacOS/JamfManagementService" or
+  "/usr/local/jamf/bin/jamf" or
+  "/opt/jc/bin/jumpcloud-agent" or
+  "/Library/Addigy/go-agent" or
+  "/Library/Intune/Microsoft Intune Agent.app/Contents/MacOS/IntuneMdmDaemon" or
+  "/Library/Application Support/Mosyle/MosyleMDM.app/Contents/MacOS/MosyleMDM" or
+  "/Library/Kandji/Kandji Agent.app/Contents/Helpers/Kandji Library Manager.app/Contents/MacOS/kandji-library-manager" or
+  "/usr/local/sbin/FileWave.app/Contents/MacOS/fwcld"
+)
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Discovery
+** ID: TA0007
+** Reference URL: https://attack.mitre.org/tactics/TA0007/
+* Technique:
+** Name: System Information Discovery
+** ID: T1082
+** Reference URL: https://attack.mitre.org/techniques/T1082/
+* Technique:
+** Name: Virtualization/Sandbox Evasion
+** ID: T1497
+** Reference URL: https://attack.mitre.org/techniques/T1497/
+* Sub-technique:
+** Name: System Checks
+** ID: T1497.001
+** Reference URL: https://attack.mitre.org/techniques/T1497/001/
+* Tactic:
+** Name: Defense Evasion
+** ID: TA0005
+** Reference URL: https://attack.mitre.org/tactics/TA0005/
+* Technique:
+** Name: Virtualization/Sandbox Evasion
+** ID: T1497
+** Reference URL: https://attack.mitre.org/techniques/T1497/
+* Sub-technique:
+** Name: System Checks
+** ID: T1497.001
+** Reference URL: https://attack.mitre.org/techniques/T1497/001/
