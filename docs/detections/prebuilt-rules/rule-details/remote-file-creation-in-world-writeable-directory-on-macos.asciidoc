@@ -1,0 +1,87 @@
+[[remote-file-creation-in-world-writeable-directory-on-macos]]
+=== Remote File Creation in World Writeable Directory on macOS
+
+This rule detects a file write in a world-writable macOS directory by a remote file transfer utility. On macOS these writes are recorded as file modification or rename events. Directories such as /tmp, /private/tmp, /var/tmp, and /Users/Shared are accessible to every local user, and adversaries use them to stage tools copied with rsync, scp, sftp, or ftp, either pulled by a local client or pushed in over SSH.
+
+*Rule type*: new_terms
+
+*Rule indices*: 
+
+* logs-endpoint.events.file*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://unit42.paloaltonetworks.com/unique-popular-techniques-lateral-movement-macos/
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Lateral Movement
+* Tactic: Command and Control
+* Data Source: Elastic Defend
+* Rule Type: BBR
+* Rule Type: New Terms
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+event.category:file and host.os.type:macos and event.action:(modification or rename) and
+process.name:(ftp or rsync or scp or sftp or sftp-server) and
+file.path:(
+  /Users/Shared/* or /Users/*/Public/Drop*Box/* or
+  /private/tmp/* or /private/var/tmp/* or /tmp/* or /var/tmp/*
+) and 
+not file.name:sh-thd-*
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Lateral Movement
+** ID: TA0008
+** Reference URL: https://attack.mitre.org/tactics/TA0008/
+* Technique:
+** Name: Remote Services
+** ID: T1021
+** Reference URL: https://attack.mitre.org/techniques/T1021/
+* Sub-technique:
+** Name: SSH
+** ID: T1021.004
+** Reference URL: https://attack.mitre.org/techniques/T1021/004/
+* Technique:
+** Name: Lateral Tool Transfer
+** ID: T1570
+** Reference URL: https://attack.mitre.org/techniques/T1570/
+* Tactic:
+** Name: Command and Control
+** ID: TA0011
+** Reference URL: https://attack.mitre.org/tactics/TA0011/
+* Technique:
+** Name: Ingress Tool Transfer
+** ID: T1105
+** Reference URL: https://attack.mitre.org/techniques/T1105/

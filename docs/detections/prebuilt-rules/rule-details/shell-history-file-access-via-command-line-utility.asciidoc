@@ -1,0 +1,90 @@
+[[shell-history-file-access-via-command-line-utility]]
+=== Shell History File Access via Command-Line Utility
+
+Identifies a file read, search, copy or archive utility started with a shell or interpreter history file as an argument on macOS or Linux. Command history often contains passwords, tokens and connection strings typed on the command line, and adversaries read or search it to collect credentials. Users also inspect their own history, so each match produces a building block signal for correlation.
+
+*Rule type*: query
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://www.zscaler.com/blogs/security-research/claudefix-shared-claude-chats-meet-clickfix
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: Linux
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Credential Access
+* Rule Type: BBR
+* Data Source: Elastic Defend
+* Rule Type: Custom Query (KQL)
+* Platform: Linux
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+event.category:process and host.os.type:(linux or macos) and event.type:start and event.action:exec and
+process.name:(
+  cat or grep or egrep or fgrep or strings or head or tail or less or more or awk or sed or cp or
+  ditto or rsync or scp or zip or tar or curl
+) and
+process.args:(
+  (
+    ".bash_history" or ".zsh_history" or */.ash_history or */.bash_history or */.mysql_history or
+    */.node_repl_history or */.psql_history or */.python_history or */.sh_history or */.zsh_history or
+    */fish/fish_history
+  ) and
+  not (*/.bash_sessions/* or */.zsh_sessions/*)
+) and
+not process.Ext.effective_parent.executable:(
+  "/Applications/Cursor.app/Contents/MacOS/Cursor" or
+  "/Applications/Claude.app/Contents/MacOS/Claude" or
+  "/Applications/Codex.app/Contents/MacOS/Codex" or
+  "/Applications/Codex.app/Contents/MacOS/ChatGPT" or
+  "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT" or
+  "/Applications/OpenCode.app/Contents/MacOS/OpenCode"
+)
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Credential Access
+** ID: TA0006
+** Reference URL: https://attack.mitre.org/tactics/TA0006/
+* Technique:
+** Name: Unsecured Credentials
+** ID: T1552
+** Reference URL: https://attack.mitre.org/techniques/T1552/
+* Sub-technique:
+** Name: Shell History
+** ID: T1552.003
+** Reference URL: https://attack.mitre.org/techniques/T1552/003/

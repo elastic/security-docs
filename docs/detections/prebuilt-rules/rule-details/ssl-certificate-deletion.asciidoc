@@ -39,7 +39,7 @@ This rule detects the deletion of SSL certificates on a Linux system. Adversarie
 * Rule Type: Event Correlation (EQL)
 * Platform: Linux
 
-*Version*: 106
+*Version*: 108
 
 *Rule authors*: 
 
@@ -139,13 +139,16 @@ For more details on Elastic Defend refer to the https://www.elastic.co/guide/en/
 [source, js]
 ----------------------------------
 file where host.os.type == "linux" and event.type == "deletion" and process.executable != null and
-file.path : "/etc/ssl/certs/*" and file.extension in ("pem", "crt") and
+file.path like "/etc/ssl/certs/*" and file.extension in ("pem", "crt") and
 not (
+  (process.name in ("rm", "gnurm") and file.extension == "pem") or
   process.name in ("dockerd", "pacman") or
   process.executable in (
-    "/kaniko/executor", "/usr/sbin/update-ca-certificates", "/usr/bin/gnurm", "/usr/bin/podman",
-    "/usr/local/bin/executor", "/opt/kaniko/executor", "/.envbuilder/bin/envbuilder", "/opt/kaspersky/kesl/libexec/kesl"
-  )
+    "/kaniko/executor", "/usr/sbin/update-ca-certificates", "/usr/bin/podman", "/usr/lib/systemd/systemd",
+    "/usr/local/bin/executor", "/opt/kaniko/executor", "/.envbuilder/bin/envbuilder", "/opt/kaspersky/kesl/libexec/kesl",
+    "/usr/sbin/sshd", "/lib/systemd/systemd", "/dev/.buildkit_qemu_emulator"
+  ) or
+  (process.executable like "/opt/saltstack/salt/bin/python*" and file.path == "/etc/ssl/certs/salt-master.crt")
 )
 
 ----------------------------------

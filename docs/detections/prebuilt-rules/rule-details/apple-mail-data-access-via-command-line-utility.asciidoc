@@ -1,0 +1,86 @@
+[[apple-mail-data-access-via-command-line-utility]]
+=== Apple Mail Data Access via Command-Line Utility
+
+Identifies a file copy, archive, read or delete utility started with a path inside the Apple Mail data store as an argument on macOS. Adversaries copy local mailbox data to collect email, and delete or modify it to remove evidence. Backup and troubleshooting scripts access the same location, so each match produces a building block signal for correlation.
+
+*Rule type*: query
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://www.welivesecurity.com/2022/07/19/i-see-what-you-did-there-look-cloudmensis-macos-spyware/
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Collection
+* Tactic: Defense Evasion
+* Rule Type: BBR
+* Data Source: Elastic Defend
+* Rule Type: Custom Query (KQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+event.category:process and host.os.type:macos and event.type:start and event.action:exec and
+process.name:(cp or mv or rm or ditto or rsync or scp or tar or zip or cat or sqlite3 or find) and
+process.args:(
+  /Users/*/Library/Mail or /Users/*/Library/Mail/* or /Users/*/Library/Containers/com.apple.mail or
+  /Users/*/Library/Containers/com.apple.mail/*
+)
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Collection
+** ID: TA0009
+** Reference URL: https://attack.mitre.org/tactics/TA0009/
+* Technique:
+** Name: Email Collection
+** ID: T1114
+** Reference URL: https://attack.mitre.org/techniques/T1114/
+* Sub-technique:
+** Name: Local Email Collection
+** ID: T1114.001
+** Reference URL: https://attack.mitre.org/techniques/T1114/001/
+* Tactic:
+** Name: Defense Evasion
+** ID: TA0005
+** Reference URL: https://attack.mitre.org/tactics/TA0005/
+* Technique:
+** Name: Indicator Removal
+** ID: T1070
+** Reference URL: https://attack.mitre.org/techniques/T1070/
+* Sub-technique:
+** Name: Clear Mailbox Data
+** ID: T1070.008
+** Reference URL: https://attack.mitre.org/techniques/T1070/008/
