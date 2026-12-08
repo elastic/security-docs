@@ -1,0 +1,86 @@
+[[system-network-connections-and-shares-discovery]]
+=== System Network Connections and Shares Discovery
+
+Identifies utilities used to list network connections, network configuration, neighbor information, or Samba shares. Adversaries may collect this information to understand reachable systems and services.
+
+*Rule type*: new_terms
+
+*Rule indices*: 
+
+* logs-endpoint.events.*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 60m
+
+*Searches indices from*: now-119m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: Linux
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Discovery
+* Rule Type: BBR
+* Data Source: Elastic Defend
+* Rule Type: New Terms
+* Platform: Linux
+* Platform: macOS
+
+*Version*: 10
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+event.category:process and host.os.type:(linux or macos) and event.type:start and event.action:exec and
+(
+  process.name:("netstat" or "lsof" or "ss" or "iftop" or "ip" or "nmcli" or "arp" or "route" or "ifconfig" or "netcfg" or "networksetup") or
+  (host.os.type:linux and process.name:smbstatus and (process.args_count:1 or process.args:("--shares" or "-S")))
+) and
+not (
+  process.parent.executable:(
+    /Library/Elastic/Agent/* or "/Applications/Docker.app/Contents/MacOS/com.docker.backend" or
+    "/opt/NinjaRMMAgent/programfiles/ninjarmm-linagent" or "/usr/local/ASR/Vx/bin/svagents" or
+    "/usr/bin/google_guest_agent" or "/usr/lib/google/guest_agent/core_plugin" or
+    "/usr/lib/google/guest_agent/GuestAgentCorePlugin/core_plugin" or "/usr/local/jamf/bin/jamf"
+  ) or
+  process.working_directory:("/var/ossec" or "/usr/lib/check_mk_agent/plugins" or "/opt/microsoft/mdatp/sbin") or
+  (process.name:ip and process.parent.name:bash and process.parent.args:"/usr/bin/setup-policy-routes")
+)
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Discovery
+** ID: TA0007
+** Reference URL: https://attack.mitre.org/tactics/TA0007/
+* Technique:
+** Name: System Network Configuration Discovery
+** ID: T1016
+** Reference URL: https://attack.mitre.org/techniques/T1016/
+* Technique:
+** Name: System Network Connections Discovery
+** ID: T1049
+** Reference URL: https://attack.mitre.org/techniques/T1049/
+* Technique:
+** Name: Network Share Discovery
+** ID: T1135
+** Reference URL: https://attack.mitre.org/techniques/T1135/

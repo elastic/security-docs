@@ -33,7 +33,7 @@ This rule identifies outbound IPSEC NAT Traversal (NAT-T) traffic to an external
 * Domain: Network
 * Data Source: Network Packet Capture
 
-*Version*: 115
+*Version*: 116
 
 *Rule authors*: 
 
@@ -100,8 +100,8 @@ IPSEC NAT Traversal facilitates secure VPN communication across NAT devices by e
 FROM packetbeat-*, auditbeat-*, filebeat-*, logs-network_traffic.flow-*, logs-panw.panos*, logs-pfsense.log-*, logs-zeek.connection-* METADATA _id
 | WHERE (
     data_stream.dataset IN ("network_traffic.flow", "zeek.connection")
-    OR MV_CONTAINS(event.category, "network")
-    OR MV_CONTAINS(event.category, "network_traffic")
+    OR LOCATE(CONCAT(",", MV_CONCAT(event.category, ","), ","), ",network,") > 0
+    OR LOCATE(CONCAT(",", MV_CONCAT(event.category, ","), ","), ",network_traffic,") > 0
   )
   AND network.transport == "udp"
   AND source.port == 4500

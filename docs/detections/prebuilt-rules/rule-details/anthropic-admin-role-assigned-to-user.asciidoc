@@ -35,7 +35,7 @@ The organization admin role controls organization settings, integrations, member
 * Tactic: Privilege Escalation
 * Mitre Atlas: AML.T0012
 
-*Version*: 2
+*Version*: 4
 
 *Rule authors*: 
 
@@ -95,7 +95,7 @@ the promotion is followed by key creation / SSO weakening / exports by the same 
 from logs-anthropic.audit-* metadata _id, _version, _index
 | where
     data_stream.dataset == "anthropic.audit" and
-    mv_contains(event.category, "iam") and
+    locate(concat(",", mv_concat(event.category, ","), ","), ",iam,") > 0 and
     event.action == "claude_user_role_updated" and
     anthropic.audit.current_role in ("admin", "owner", "membership_admin")
 | keep _id, _version, _index, @timestamp, event.*, organization.*, user.*, source.*, user_agent.*, anthropic.audit.*, data_stream.*

@@ -33,7 +33,7 @@ SSO routes Anthropic authentication through the corporate identity provider. Dis
 * Rule Type: ES|QL
 * Tactic: Defense Evasion
 
-*Version*: 1
+*Version*: 4
 
 *Rule authors*: 
 
@@ -98,7 +98,7 @@ SCIM-driven events during a documented connector sync are usually FP.
 from logs-anthropic.audit-* metadata _id, _version, _index
 | where
     data_stream.dataset == "anthropic.audit" and
-    mv_contains(event.category, "iam") and
+    locate(concat(",", mv_concat(event.category, ","), ","), ",iam,") > 0 and
     (
         event.action in ("org_sso_connection_deactivated", "org_sso_connection_deleted") or
         (event.action == "org_sso_toggled" and anthropic.audit.enabled == false)

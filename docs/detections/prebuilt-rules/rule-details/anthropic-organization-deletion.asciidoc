@@ -31,7 +31,7 @@ Organization deletion and bulk delete remove tenant data, projects, and member a
 * Rule Type: ES|QL
 * Tactic: Impact
 
-*Version*: 1
+*Version*: 3
 
 *Rule authors*: 
 
@@ -91,7 +91,7 @@ admin grants, key creation, or data exports without a matching business project.
 from logs-anthropic.audit-* metadata _id, _version, _index
 | where
     data_stream.dataset == "anthropic.audit" and
-    mv_contains(event.category, "configuration") and
+    locate(concat(",", mv_concat(event.category, ","), ","), ",configuration,") > 0 and
     event.action in ("org_deletion_requested", "org_bulk_delete_initiated", "org_deleted_via_bulk")
 | keep _id, _version, _index, @timestamp, event.*, organization.*, user.*, source.*, user_agent.*, anthropic.audit.*, data_stream.*
 

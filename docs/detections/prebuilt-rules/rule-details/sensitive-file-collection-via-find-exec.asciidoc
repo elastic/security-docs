@@ -1,7 +1,7 @@
 [[sensitive-file-collection-via-find-exec]]
 === Sensitive File Collection via Find -exec
 
-Identifies the find utility started with -exec, -execdir, -ok, or -okdir and an argument that names a sensitive file. Adversaries use this to locate browser history and credential stores, keychains, SSH, TLS, and GnuPG keys, cloud, Terraform, and database credentials, or cryptocurrency wallets and then run a command against each match, such as echo, cat, or cp. Each matching process start produces one signal with full process context for correlation.
+Identifies the find utility started with -exec, -execdir, -ok, or -okdir and an argument that names a sensitive file. Adversaries use this to locate browser history and credential stores, keychains, SSH, TLS, and GnuPG keys, cloud, Terraform, database, and CI/CD pipeline credentials, or cryptocurrency wallets and then run a command against each match, such as echo, cat, or cp. Each matching process start produces one signal with full process context for correlation.
 
 *Rule type*: eql
 
@@ -27,6 +27,7 @@ Identifies the find utility started with -exec, -execdir, -ok, or -okdir and an 
 *Tags*: 
 
 * Domain: Endpoint
+* OS: Linux
 * OS: macOS
 * Use Case: Threat Detection
 * Tactic: Collection
@@ -35,9 +36,10 @@ Identifies the find utility started with -exec, -execdir, -ok, or -okdir and an 
 * Data Source: Elastic Defend
 * Rule Type: BBR
 * Rule Type: Event Correlation (EQL)
+* Platform: Linux
 * Platform: macOS
 
-*Version*: 1
+*Version*: 2
 
 *Rule authors*: 
 
@@ -51,8 +53,11 @@ Identifies the find utility started with -exec, -execdir, -ok, or -okdir and an 
 
 [source, js]
 ----------------------------------
-process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
-  process.name == "find" and process.args in ("-exec", "-execdir", "-ok", "-okdir") and
+process where host.os.type in ("linux", "macos") and
+  event.type == "start" and
+  event.action == "exec" and
+  process.name == "find" and
+  process.args in ("-exec", "-execdir", "-ok", "-okdir") and
   (
     /* Substrings go to process.command_line. That field is mapped as wildcard, so a leading
        asterisk is an ngram lookup. The same pattern on process.args scans the keyword dictionary. */
@@ -79,6 +84,11 @@ process where host.os.type == "macos" and event.type == "start" and event.action
       /* Terraform variable and state files, and database client credential files */
       "*.tfvars*", "*.tfstate*", "*.pgpass*", "*.my.cnf*", "*.mongorc.js*",
       "*.env", "*.env *", "*.env.*",
+      /* CI/CD pipeline definitions */
+      "*.travis.yml*", "*.gitlab-ci.yml*", "*Jenkinsfile*", "*.drone.yml*",
+      "*azure-pipelines.yml*", "*bitbucket-pipelines.yml*",
+      "*/.circleci/config.yml*", "*/.circleci/config.yaml*",
+      "*/.github/workflows/*.yml*", "*/.github/workflows/*.yaml*",
       /* Cryptocurrency wallets */
       "*/.electrum/*",
       "*Application Support/Electrum*", "*Application Support/Exodus*", "*Application Support/Coinomi*",
@@ -104,41 +114,33 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 ** ID: TA0009
 ** Reference URL: https://attack.mitre.org/tactics/TA0009/
 * Technique:
-** Name: Automated Collection
-** ID: T1119
-** Reference URL: https://attack.mitre.org/techniques/T1119/
-* Technique:
 ** Name: Data from Local System
 ** ID: T1005
 ** Reference URL: https://attack.mitre.org/techniques/T1005/
+* Technique:
+** Name: Automated Collection
+** ID: T1119
+** Reference URL: https://attack.mitre.org/techniques/T1119/
 * Tactic:
 ** Name: Discovery
 ** ID: TA0007
 ** Reference URL: https://attack.mitre.org/tactics/TA0007/
 * Technique:
-** Name: Browser Information Discovery
-** ID: T1217
-** Reference URL: https://attack.mitre.org/techniques/T1217/
-* Technique:
 ** Name: File and Directory Discovery
 ** ID: T1083
 ** Reference URL: https://attack.mitre.org/techniques/T1083/
+* Technique:
+** Name: Browser Information Discovery
+** ID: T1217
+** Reference URL: https://attack.mitre.org/techniques/T1217/
 * Tactic:
 ** Name: Credential Access
 ** ID: TA0006
 ** Reference URL: https://attack.mitre.org/tactics/TA0006/
 * Technique:
-** Name: Credentials from Password Stores
-** ID: T1555
-** Reference URL: https://attack.mitre.org/techniques/T1555/
-* Sub-technique:
-** Name: Keychain
-** ID: T1555.001
-** Reference URL: https://attack.mitre.org/techniques/T1555/001/
-* Sub-technique:
-** Name: Credentials from Web Browsers
-** ID: T1555.003
-** Reference URL: https://attack.mitre.org/techniques/T1555/003/
+** Name: Steal Web Session Cookie
+** ID: T1539
+** Reference URL: https://attack.mitre.org/techniques/T1539/
 * Technique:
 ** Name: Unsecured Credentials
 ** ID: T1552
@@ -152,6 +154,14 @@ process where host.os.type == "macos" and event.type == "start" and event.action
 ** ID: T1552.004
 ** Reference URL: https://attack.mitre.org/techniques/T1552/004/
 * Technique:
-** Name: Steal Web Session Cookie
-** ID: T1539
-** Reference URL: https://attack.mitre.org/techniques/T1539/
+** Name: Credentials from Password Stores
+** ID: T1555
+** Reference URL: https://attack.mitre.org/techniques/T1555/
+* Sub-technique:
+** Name: Keychain
+** ID: T1555.001
+** Reference URL: https://attack.mitre.org/techniques/T1555/001/
+* Sub-technique:
+** Name: Credentials from Web Browsers
+** ID: T1555.003
+** Reference URL: https://attack.mitre.org/techniques/T1555/003/

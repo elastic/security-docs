@@ -37,7 +37,7 @@ Identifies access attempts to the LSASS handle, which may indicate an attempt to
 * Platform: Windows
 * Resources: Osquery
 
-*Version*: 21
+*Version*: 22
 
 *Rule authors*: 
 
@@ -152,7 +152,7 @@ This rule also supports the following third-party data sources. For setup instru
 ----------------------------------
 from logs-endpoint.events.api-*, logs-m365_defender.event-* metadata _id, _version, _index
 
-| where mv_contains(event.category, "api") and host.os.type == "windows" and
+| where locate(concat(",", mv_concat(event.category, ","), ","), ",api,") > 0 and host.os.type == "windows" and
    process.Ext.api.name in ("OpenProcess", "OpenThread", "ReadProcessMemory") and
    Target.process.name == "lsass.exe" and process.executable is not null and
 
@@ -182,7 +182,7 @@ from logs-endpoint.events.api-*, logs-m365_defender.event-* metadata _id, _versi
 // Extract the single host ID and process into their corresponding ECS fields for alerts exclusion
 | eval host.id = mv_min(Esql.host_id_values),
        host.name = mv_min(Esql.host_name_values),
-       process.executable = mv_min(Esql.process_executable_values), 
+       process.executable = mv_min(Esql.process_executable_values),
        user.name = mv_min(Esql.user_name_values)
 
 // Add the new field to the keep statement
