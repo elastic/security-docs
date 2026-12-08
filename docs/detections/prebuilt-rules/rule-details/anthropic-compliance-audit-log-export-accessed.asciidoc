@@ -32,7 +32,7 @@ An audit log export archive was accessed, meaning the actor downloaded exported 
 * Tactic: Collection
 * Mitre Atlas: AML.T0085
 
-*Version*: 2
+*Version*: 4
 
 *Rule authors*: 
 
@@ -90,7 +90,7 @@ context, or download followed by compliance logging disablement / SSO changes / 
 from logs-anthropic.audit-* metadata _id, _version, _index
 | where
     data_stream.dataset == "anthropic.audit" and
-    mv_contains(event.category, "file") and
+    locate(concat(",", mv_concat(event.category, ","), ","), ",file,") > 0 and
     event.action == "audit_log_export_accessed"
 | keep _id, _version, _index, @timestamp, event.*, organization.*, user.*, source.*, user_agent.*, anthropic.audit.*, data_stream.*
 

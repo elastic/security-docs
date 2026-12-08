@@ -32,7 +32,7 @@ Admin API keys grant programmatic access to organization and compliance APIs out
 * Rule Type: ES|QL
 * Tactic: Persistence
 
-*Version*: 1
+*Version*: 3
 
 *Rule authors*: 
 
@@ -91,7 +91,7 @@ actor who just received admin / ownership and immediately mints a key — especi
 from logs-anthropic.audit-* metadata _id, _version, _index
 | where
     data_stream.dataset == "anthropic.audit" and
-    mv_contains(event.category, "iam") and
+    locate(concat(",", mv_concat(event.category, ","), ","), ",iam,") > 0 and
     event.action == "admin_api_key_created"
 | keep _id, _version, _index, @timestamp, event.*, organization.*, user.*, source.*, user_agent.*, anthropic.audit.*, data_stream.*
 

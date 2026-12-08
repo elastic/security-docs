@@ -32,7 +32,7 @@ Compliance-scoped API keys read organization audit activity and compliance data.
 * Rule Type: ES|QL
 * Tactic: Persistence
 
-*Version*: 1
+*Version*: 3
 
 *Rule authors*: 
 
@@ -92,8 +92,8 @@ from logs-anthropic.audit-* metadata _id, _version, _index
     event.outcome == "success" and
     anthropic.audit.scopes is not null and
     (
-        mv_contains(anthropic.audit.scopes, "read:compliance_activities") or
-        mv_contains(anthropic.audit.scopes, "read:compliance_org_data")
+        locate(concat(",", mv_concat(anthropic.audit.scopes, ","), ","), ",read:compliance_activities,") > 0 or
+        locate(concat(",", mv_concat(anthropic.audit.scopes, ","), ","), ",read:compliance_org_data,") > 0
     )
 | keep _id, _version, _index, @timestamp, event.*, organization.*, user.*, source.*, user_agent.*, anthropic.audit.*, data_stream.*
 

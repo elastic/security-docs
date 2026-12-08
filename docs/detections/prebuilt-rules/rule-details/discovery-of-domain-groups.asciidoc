@@ -39,7 +39,7 @@ Identifies the execution of Linux built-in commands related to account or group 
 * Rule Type: Event Correlation (EQL)
 * Platform: Linux
 
-*Version*: 7
+*Version*: 8
 
 *Rule authors*: 
 
@@ -53,10 +53,26 @@ Identifies the execution of Linux built-in commands related to account or group 
 
 [source, js]
 ----------------------------------
-process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "exec_event", "executed", "process_started", "ProcessRollup2")
- and (
-  process.name in ("ldapsearch", "dscacheutil") or (process.name == "dscl" and process.args : "*-list*")
-)
+process where host.os.type == "linux" and
+  event.type == "start" and
+  event.action in ("exec", "exec_event", "executed", "process_started", "ProcessRollup2") and
+  (
+    process.name in ("ldapsearch", "dscacheutil") or
+    (process.name == "dscl" and process.command_line like "*-list*") or
+    (
+      (
+        process.name == "ldapdomaindump" or
+        (process.name like "python*" and (
+          process.command_line like~ "*/ldapdomaindump*" or
+          process.args in ("ldapdomaindump", "ldapdomaindump.py")
+        ))
+      ) and
+      (process.args in ("-u", "--username") or process.args like "--username=*")
+    )
+  ) and not (
+    process.name == "ldapsearch" and
+    ?process.executable == "/usr/share/centrifydc/bin/ldapsearch"
+  )
 
 ----------------------------------
 

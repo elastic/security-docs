@@ -32,7 +32,7 @@ Organization IP restrictions limit Anthropic administrative access to approved n
 * Rule Type: ES|QL
 * Tactic: Defense Evasion
 
-*Version*: 1
+*Version*: 4
 
 *Rule authors*: 
 
@@ -93,7 +93,7 @@ Unauthorized = no network/security change ticket for allowlist work, no replacem
 from logs-anthropic.audit-* metadata _id, _version, _index
 | where
     data_stream.dataset == "anthropic.audit" and
-    mv_contains(event.category, "configuration") and
+    locate(concat(",", mv_concat(event.category, ","), ","), ",configuration,") > 0 and
     event.action == "org_ip_restriction_deleted"
 | keep _id, _version, _index, @timestamp, event.*, organization.*, user.*, source.*, user_agent.*, anthropic.audit.*, data_stream.*
 
