@@ -1,0 +1,70 @@
+[[hidden-directory-created-in-temporary-or-shared-directory]]
+=== Hidden Directory Created in Temporary or Shared Directory
+
+Identifies mkdir creating a directory whose name starts with a dot anywhere under /tmp, /var/tmp or /Users/Shared on macOS. Finder and ls hide these directories by default, and adversaries use them to stage payloads and collected data in world-writable locations. Some applications keep hidden working directories there too, so each match produces a building block signal for correlation.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Defense Evasion
+* Data Source: Elastic Defend
+* Rule Type: BBR
+* Rule Type: Event Correlation (EQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
+  process.name == "mkdir" and
+  process.args like ("/tmp/.*", "/private/tmp/.*", "/var/tmp/.*", "/private/var/tmp/.*", "/Users/Shared/.*",
+                     "/tmp/*/.*", "/private/tmp/*/.*", "/var/tmp/*/.*", "/private/var/tmp/*/.*", "/Users/Shared/*/.*") and
+  not process.args like "/Users/Shared/.keystone*"
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Defense Evasion
+** ID: TA0005
+** Reference URL: https://attack.mitre.org/tactics/TA0005/
+* Technique:
+** Name: Hide Artifacts
+** ID: T1564
+** Reference URL: https://attack.mitre.org/techniques/T1564/
+* Sub-technique:
+** Name: Hidden Files and Directories
+** ID: T1564.001
+** Reference URL: https://attack.mitre.org/techniques/T1564/001/

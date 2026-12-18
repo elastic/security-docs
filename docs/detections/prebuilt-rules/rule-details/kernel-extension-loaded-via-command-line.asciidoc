@@ -1,0 +1,86 @@
+[[kernel-extension-loaded-via-command-line]]
+=== Kernel Extension Loaded via Command Line
+
+Identifies kextload, kextutil or kmutil load loading a kernel extension that is not an Apple extension under /System/Library on macOS. Adversaries load kernel extensions for persistence or to run code with kernel privileges. Third-party drivers and virtualization tools load their extensions the same way, so each match produces a building block signal for correlation.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Persistence
+* Tactic: Privilege Escalation
+* Data Source: Elastic Defend
+* Rule Type: BBR
+* Rule Type: Event Correlation (EQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
+  (process.name in ("kextload", "kextutil") or (process.name == "kmutil" and process.args == "load")) and
+  /* the exclusion only applies to a single extension so that an Apple path cannot hide a second one */
+  not (
+    process.args like "/System/Library/*" and
+    ((process.name in ("kextload", "kextutil") and process.args_count == 2) or
+     (process.name == "kmutil" and process.args_count == 4))
+  )
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Persistence
+** ID: TA0003
+** Reference URL: https://attack.mitre.org/tactics/TA0003/
+* Technique:
+** Name: Boot or Logon Autostart Execution
+** ID: T1547
+** Reference URL: https://attack.mitre.org/techniques/T1547/
+* Sub-technique:
+** Name: Kernel Modules and Extensions
+** ID: T1547.006
+** Reference URL: https://attack.mitre.org/techniques/T1547/006/
+* Tactic:
+** Name: Privilege Escalation
+** ID: TA0004
+** Reference URL: https://attack.mitre.org/tactics/TA0004/
+* Technique:
+** Name: Boot or Logon Autostart Execution
+** ID: T1547
+** Reference URL: https://attack.mitre.org/techniques/T1547/
+* Sub-technique:
+** Name: Kernel Modules and Extensions
+** ID: T1547.006
+** Reference URL: https://attack.mitre.org/techniques/T1547/006/

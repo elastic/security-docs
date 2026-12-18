@@ -21,9 +21,7 @@ This rule detects the installation of root certificates on a Linux system. Adver
 
 *Maximum alerts per execution*: 100
 
-*References*: 
-
-* https://github.com/redcanaryco/atomic-red-team/blob/f339e7da7d05f6057fdfcdd3742bfcf365fee2a9/atomics/T1553.004/T1553.004.md
+*References*: None
 
 *Tags*: 
 
@@ -36,11 +34,10 @@ This rule detects the installation of root certificates on a Linux system. Adver
 * Data Source: Elastic Endgame
 * Resources: Investigation Guide
 * Noise: Medium
-* Performance: Normal
 * Rule Type: Event Correlation (EQL)
 * Platform: Linux
 
-*Version*: 107
+*Version*: 109
 
 *Rule authors*: 
 
@@ -140,23 +137,44 @@ For more details on Elastic Defend refer to the https://www.elastic.co/guide/en/
 
 [source, js]
 ----------------------------------
-process where host.os.type == "linux" and event.type == "start" and event.action in ("exec", "exec_event", "start") and
-process.name in ("update-ca-trust", "update-ca-certificates") and not (
-  process.parent.name like (
-    "ca-certificates.postinst", "ca-certificates-*.trigger", "pacman", "pamac-daemon", "autofirma.postinst",
-    "ipa-client-install", "su", "platform-python", "python*", "kesl", "execd", "systemd", "flock"
-  ) or
-  process.parent.args like "/var/tmp/rpm*" or
-  (process.parent.name in ("sh", "bash", "zsh") and process.args == "-e") or
-  process.parent.executable in (
-    "/app/update-cert-trust.sh", "/opt/puppetlabs/puppet/bin/puppet", "/opt/puppetlabs/puppet/bin/ruby",
-    "/start-haproxy", "/usr/bin/entrypoint.sh", "/usr/bin/crun"
-  ) or
-  process.parent.args like (
-    "/entrypoint.sh", "/entrypoint", "./bootstrap-RHEL*", "lib/apk/exec/ca-certificates-*trigger"
-  ) or
-  ?process.working_directory == "/var/lib/rancher"
+process where host.os.type == "linux" and event.type == "start" and
+event.action in ("exec", "exec_event", "start") and
+  (
+    process.name in ("update-ca-trust", "update-ca-certificates") or
+    (
+      (
+        process.name in ("bash", "dash", "ash", "sh", "tcsh", "csh", "zsh", "ksh", "mksh", "fish") or
+        (process.name == "busybox" and process.args in ("sh", "ash"))
+      ) and
+process.args in (
+  "/bin/update-ca-trust", "/usr/bin/update-ca-trust",
+  "/usr/sbin/update-ca-certificates", "/usr/bin/update-ca-certificates", "/sbin/update-ca-certificates"
 )
+    )
+  ) and
+  not (
+    ?process.parent.name like (
+      "ca-certificates.postinst", "ca-certificates-*.trigger", "pacman", "pamac-daemon", "autofirma.postinst",
+      "ipa-client-install"
+    ) or
+    ?process.parent.args like ("/var/tmp/rpm*", "/var/lib/dpkg/info/ca-certificates.postinst") or
+    ?process.parent.executable in (
+      "/app/update-cert-trust.sh", "/opt/puppetlabs/puppet/bin/puppet", "/opt/puppetlabs/puppet/bin/ruby",
+      "/start-haproxy", "/usr/bin/entrypoint.sh", "/usr/bin/crun"
+    ) or
+    ?process.parent.args like (
+      "/entrypoint.sh", "/entrypoint", "./bootstrap-RHEL*", "lib/apk/exec/ca-certificates-*trigger"
+    ) or
+    (
+      process.name == "update-ca-certificates" and
+      ?process.parent.executable == "/usr/bin/caddy"
+    ) or
+    (
+      ?process.parent.executable == "/usr/bin/perl" and
+      ?process.parent.command_line like "/usr/bin/perl /usr/share/centrifydc/mappers/*"
+    ) or
+    ?process.working_directory == "/var/lib/rancher"
+  )
 
 ----------------------------------
 
