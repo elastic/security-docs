@@ -1,0 +1,87 @@
+[[directory-account-creation-via-linux-command-line]]
+=== Directory Account Creation via Linux Command Line
+
+Identifies Linux directory account creation commands executed through common LDAP, Samba, and Active Directory administration utilities. These commands are legitimate in directory administration but can provide useful persistence context when correlated with other suspicious activity.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: Linux
+* Use Case: Threat Detection
+* Tactic: Persistence
+* Data Source: Elastic Defend
+* Rule Type: BBR
+* Rule Type: Event Correlation (EQL)
+* Platform: Linux
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+process where host.os.type == "linux" and
+  event.type == "start" and
+  event.action == "exec" and
+  (
+    (
+      process.name == "ldapmodify" and
+      (process.args == "-a" or process.args like ("ldapadd", "*/ldapadd"))
+    ) or
+    process.name == "ldapadd" or
+    (
+      process.name == "samba-tool" and
+      process.args == "user" and
+      process.args in ("add", "create")
+    ) or
+    (
+      process.name == "net" and
+      process.args in ("ads", "rpc") and
+      process.args == "user" and
+      process.args == "add"
+    ) or
+    (process.name == "adtool" and process.args == "useradd")
+  )
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Persistence
+** ID: TA0003
+** Reference URL: https://attack.mitre.org/tactics/TA0003/
+* Technique:
+** Name: Create Account
+** ID: T1136
+** Reference URL: https://attack.mitre.org/techniques/T1136/
+* Sub-technique:
+** Name: Domain Account
+** ID: T1136.002
+** Reference URL: https://attack.mitre.org/techniques/T1136/002/

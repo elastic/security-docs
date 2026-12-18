@@ -1,0 +1,113 @@
+[[prebuilt-rule-8-19-42-shell-script-with-a-masquerading-file-extension]]
+=== Shell Script with a Masquerading File Extension
+
+Identifies a Linux shell directly executing a script whose filename uses a common image, media, or document extension. Adversaries may disguise scripts as benign files to evade visual inspection and security controls.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: medium
+
+*Risk score*: 47
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: Linux
+* Use Case: Threat Detection
+* Tactic: Defense Evasion
+* Data Source: Elastic Defend
+* Resources: Investigation Guide
+* Rule Type: Event Correlation (EQL)
+* Platform: Linux
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Investigation guide
+
+
+
+*Triage and analysis*
+
+
+
+*Investigating Shell Script with a Masquerading File Extension*
+
+
+Scripts named with image, media, document, or spreadsheet extensions may be intended to mislead users and analysts
+about their actual content. This rule detects a shell directly executing such a file.
+
+
+*Possible investigation steps*
+
+
+- Review `process.args`, `process.command_line`, and the process ancestry to identify the disguised file and its origin.
+- Examine the file content, hash, permissions, owner, and creation or download events.
+- Determine whether the file arrived through email, a browser, a collaboration application, or an archive.
+- Look for subsequent persistence, credential access, network connections, or additional payload execution.
+
+
+*False positive analysis*
+
+
+- Security testing, demonstrations, or unusual development workflows may intentionally execute scripts with misleading
+  extensions.
+- Exclude only a verified file path together with its trusted parent process.
+
+
+*Response and remediation*
+
+
+- Quarantine the file and isolate the host if execution was unauthorized.
+- Investigate the delivery mechanism and process tree and search for the file hash across the environment.
+- Remove related persistence and reset credentials accessed by the script.
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+process where host.os.type == "linux" and event.type == "start" and event.action == "exec" and
+process.name in ("bash", "dash", "ash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh") and
+process.args_count == 2 and
+process.args like~ (
+  "*.jpg", "*.jpeg", "*.gif", "*.png", "*.bmp", "*.svg",
+  "*.mp3", "*.wav", "*.avi", "*.mov", "*.mp4",
+  "*.pdf", "*.doc", "*.docx", "*.rtf", "*.xls", "*.xlsx", "*.ppt", "*.pptx"
+)
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Defense Evasion
+** ID: TA0005
+** Reference URL: https://attack.mitre.org/tactics/TA0005/
+* Technique:
+** Name: Masquerading
+** ID: T1036
+** Reference URL: https://attack.mitre.org/techniques/T1036/
+* Sub-technique:
+** Name: Masquerade File Type
+** ID: T1036.008
+** Reference URL: https://attack.mitre.org/techniques/T1036/008/
