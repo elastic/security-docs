@@ -1,7 +1,7 @@
 [[kubernetes-anonymous-request-authorized-by-unusual-user-agent]]
 === Kubernetes Anonymous Request Authorized by Unusual User Agent
 
-This rule detects when an unauthenticated user request is authorized within the cluster via an unusual user agent. Attackers may attempt to use anonymous accounts to gain initial access to the cluster or to avoid attribution of their activities within the cluster. This rule excludes the /healthz, /livez, /version and /.well-known/oauth-authorization-server endpoints which are commonly accessed anonymously.
+This rule detects when an unauthenticated user request is authorized within the cluster via an unusual user agent. Attackers may attempt to use anonymous accounts to gain initial access to the cluster or to avoid attribution of their activities within the cluster. This rule excludes the /healthz, /livez, /readyz, /version and /.well-known/oauth-authorization-server endpoints, as well as the kube-public/cluster-info ConfigMap used for kubeadm bootstrap discovery, which are commonly accessed anonymously.
 
 *Rule type*: new_terms
 
@@ -38,7 +38,7 @@ This rule detects when an unauthenticated user request is authorized within the 
 * Domain: Containers
 * Domain: Cloud
 
-*Version*: 14
+*Version*: 15
 
 *Rule authors*: 
 
@@ -109,7 +109,10 @@ data_stream.dataset:"kubernetes.audit_logs" and
 kubernetes.audit.annotations.authorization_k8s_io/decision:"allow" and
 kubernetes.audit.user.username:("system:anonymous" or "system:unauthenticated" or not *) and
 user_agent.original:(* and not (*kubernetes/$Format)) and
-not kubernetes.audit.requestURI:(/healthz* or /livez* or /readyz* or /version or /.well-known/oauth-authorization-server)
+not kubernetes.audit.requestURI:(
+  /healthz* or /livez* or /readyz* or /version or /.well-known/oauth-authorization-server or
+  /api/v1/namespaces/kube-public/configmaps/cluster-info*
+)
 
 ----------------------------------
 

@@ -1,0 +1,141 @@
+[[gcp-terraform-state-read-from-unusual-asn]]
+=== GCP Terraform State Read from Unusual ASN
+
+Detects the first time a GCP service account successfully reads a Terraform state object from a source ASN outside common cloud and carrier networks. The objects are default.tfstate and .tfstate.backup in a Cloud Storage bucket. Service accounts with terraform in the email are excluded, as are Google, Amazon, Microsoft, and Verizon Business egress. Terraform state often contains credentials and infrastructure details, so a non-Terraform service account retrieving it from an unfamiliar network is consistent with a stolen key or token.
+
+*Rule type*: new_terms
+
+*Rule indices*: 
+
+* logs-gcp.audit-*
+
+*Severity*: high
+
+*Risk score*: 73
+
+*Runs every*: 5m
+
+*Searches indices from*: now-6m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://cloud.google.com/storage/docs/audit-logging
+* https://developer.hashicorp.com/terraform/language/backend/gcs
+* https://developer.hashicorp.com/terraform/language/state/sensitive-data
+
+*Tags*: 
+
+* Domain: Cloud
+* Data Source: GCP
+* Data Source: Google Cloud Platform
+* Data Source: GCP Audit Logs
+* Use Case: Threat Detection
+* Tactic: Credential Access
+* Tactic: Collection
+* Resources: Investigation Guide
+* Rule Type: New Terms
+* Platform: GCP
+* Service: GCP Cloud Storage
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Investigation guide
+
+
+
+*Triage and analysis*
+
+
+
+*Investigating GCP Terraform State Read from Unusual ASN*
+
+
+This new-terms rule alerts when `user.email` successfully calls `storage.objects.get` for a `default.tfstate` or
+`.tfstate.backup` object from a `source.as.organization.name` that has not been seen for that service account in the
+previous 14 days. The account must be a `*.gserviceaccount.com` identity and must not contain `terraform`. Google,
+Amazon, Microsoft, and Verizon Business networks are excluded, along with the other Google, Amazon, and Microsoft
+organization labels used by the GCP snapshot rule.
+
+
+*Possible investigation steps*
+
+
+- Identify the service account in `user.email` and whether it should ever read Terraform state.
+- Review `source.ip` and `source.as.organization.name`. An unfamiliar ASN, or a hosting provider, is higher priority
+  than a known corporate egress that is missing from the exclusion list.
+- Read `gcp.audit.resource_name` and `cloud.project.id` for the bucket and the state object. A production state file
+  is higher priority than a sandbox bucket.
+- Pivot on the same `user.email` and `source.ip` for other `storage.objects.get` calls, IAM changes, and new
+  service-account keys. A burst of object reads after this event fits collection of the state contents.
+- Compare this ASN with the networks that service account normally uses. A move from Google egress to an external ASN
+  fits token or key replay.
+
+
+*False positive analysis*
+
+
+- The first days after enablement surface existing readers. Treat those as baseline.
+- A new runner network for an approved non-Terraform automation account alerts once. Exclude that `user.email` after
+  the ASN and the state path are confirmed.
+
+
+*Response and remediation*
+
+
+- If the read is not approved, revoke or rotate the service account key or token, and rotate secrets stored in the
+  state file.
+- Restrict `storage.objects.get` on state buckets to the Terraform automation identity, and keep state in a bucket
+  that other workload accounts cannot read.
+- Review follow-on use of credentials recovered from the state, including cloud logins and infrastructure changes.
+
+
+==== Setup
+
+
+The GCP Fleet integration (or Filebeat module) with Cloud Storage audit logs is required. `storage.objects.get` is a
+data-access method. Enable DATA_READ audit logging for Cloud Storage so these events are ingested into
+`logs-gcp.audit-*`. `source.as.organization.name` must be enriched from `source.ip`.
+
+See https://cloud.google.com/storage/docs/audit-logging[Cloud Storage audit logging].
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+data_stream.dataset:gcp.audit and event.action:storage.objects.get and event.outcome:success and gcp.audit.resource.type:gcs_bucket and source.as.organization.name:(* and not (AMAZON-02 or AMAZON-AES or Amazon or "Amazon.com, Inc." or GOOGLE-CLOUD-PLATFORM or "Google LLC" or MICROSOFT-CORP-MSN-AS-BLOCK or "Microsoft Corporation" or "Verizon Business")) and gcp.audit.resource_name:(projects/_/buckets/*/objects/*.tfstate.backup or projects/_/buckets/*default.tfstate) and user.email:(*@*.gserviceaccount.com and not *terraform*)
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Credential Access
+** ID: TA0006
+** Reference URL: https://attack.mitre.org/tactics/TA0006/
+* Technique:
+** Name: Unsecured Credentials
+** ID: T1552
+** Reference URL: https://attack.mitre.org/techniques/T1552/
+* Sub-technique:
+** Name: Credentials In Files
+** ID: T1552.001
+** Reference URL: https://attack.mitre.org/techniques/T1552/001/
+* Tactic:
+** Name: Collection
+** ID: TA0009
+** Reference URL: https://attack.mitre.org/tactics/TA0009/
+* Technique:
+** Name: Data from Cloud Storage
+** ID: T1530
+** Reference URL: https://attack.mitre.org/techniques/T1530/

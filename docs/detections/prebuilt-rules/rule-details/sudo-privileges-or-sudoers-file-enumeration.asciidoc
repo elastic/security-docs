@@ -1,0 +1,90 @@
+[[sudo-privileges-or-sudoers-file-enumeration]]
+=== Sudo Privileges or Sudoers File Enumeration
+
+Identifies sudo -l or a file viewing or copy utility reading the sudoers configuration on macOS. Adversaries list the commands the current user may run as root, or read the sudoers rules directly, to find a path to privilege escalation. Administrators review the same configuration, so each match produces a building block signal for correlation.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Discovery
+* Tactic: Privilege Escalation
+* Data Source: Elastic Defend
+* Rule Type: BBR
+* Rule Type: Event Correlation (EQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
+  (
+    /* a command after -l only checks whether that command is allowed, which installers such as Homebrew do */
+    (process.name == "sudo" and process.args in ("-l", "-ll", "--list", "-nl", "-ln") and
+     (process.args_count == 2 or
+      (process.args_count == 3 and process.args in ("-n", "--non-interactive")) or
+      (process.args_count == 4 and process.args in ("-U", "--other-user")) or
+      (process.args_count == 5 and process.args in ("-U", "--other-user") and process.args in ("-n", "--non-interactive")))) or
+    (process.name in ("cat", "less", "more", "head", "tail", "strings", "cp", "ditto") and
+     process.args like ("/etc/sudoers", "/private/etc/sudoers", "/usr/local/etc/sudoers",
+                        "/etc/sudoers.d/*", "/private/etc/sudoers.d/*"))
+  )
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Discovery
+** ID: TA0007
+** Reference URL: https://attack.mitre.org/tactics/TA0007/
+* Technique:
+** Name: Account Discovery
+** ID: T1087
+** Reference URL: https://attack.mitre.org/techniques/T1087/
+* Sub-technique:
+** Name: Local Account
+** ID: T1087.001
+** Reference URL: https://attack.mitre.org/techniques/T1087/001/
+* Tactic:
+** Name: Privilege Escalation
+** ID: TA0004
+** Reference URL: https://attack.mitre.org/tactics/TA0004/
+* Technique:
+** Name: Abuse Elevation Control Mechanism
+** ID: T1548
+** Reference URL: https://attack.mitre.org/techniques/T1548/
+* Sub-technique:
+** Name: Sudo and Sudo Caching
+** ID: T1548.003
+** Reference URL: https://attack.mitre.org/techniques/T1548/003/

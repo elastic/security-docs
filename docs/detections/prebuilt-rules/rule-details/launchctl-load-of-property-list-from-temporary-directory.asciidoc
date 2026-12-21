@@ -1,0 +1,85 @@
+[[launchctl-load-of-property-list-from-temporary-directory]]
+=== Launchctl Load of Property List from Temporary Directory
+
+Identifies launchctl loading or bootstrapping a property list stored in /tmp, /var/tmp or /Users/Shared on macOS. Launch agents and daemons are normally loaded from the LaunchAgents and LaunchDaemons folders. Adversaries load a plist staged in a temporary or shared directory to start a payload through launchd while avoiding the persistence folders monitored by security tools. Installers occasionally stage plists the same way, so each match produces a building block signal for correlation.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.process-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Persistence
+* Tactic: Execution
+* Data Source: Elastic Defend
+* Rule Type: BBR
+* Rule Type: Event Correlation (EQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and
+  process.name == "launchctl" and process.args in ("load", "bootstrap") and
+  process.args like ("/tmp/*", "/private/tmp/*", "/var/tmp/*", "/private/var/tmp/*", "/Users/Shared/*")
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Persistence
+** ID: TA0003
+** Reference URL: https://attack.mitre.org/tactics/TA0003/
+* Technique:
+** Name: Create or Modify System Process
+** ID: T1543
+** Reference URL: https://attack.mitre.org/techniques/T1543/
+* Sub-technique:
+** Name: Launch Agent
+** ID: T1543.001
+** Reference URL: https://attack.mitre.org/techniques/T1543/001/
+* Sub-technique:
+** Name: Launch Daemon
+** ID: T1543.004
+** Reference URL: https://attack.mitre.org/techniques/T1543/004/
+* Tactic:
+** Name: Execution
+** ID: TA0002
+** Reference URL: https://attack.mitre.org/tactics/TA0002/
+* Technique:
+** Name: System Services
+** ID: T1569
+** Reference URL: https://attack.mitre.org/techniques/T1569/
+* Sub-technique:
+** Name: Launchctl
+** ID: T1569.001
+** Reference URL: https://attack.mitre.org/techniques/T1569/001/

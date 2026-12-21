@@ -37,7 +37,7 @@ Identifies when the same AWS principal, from the same source IP, successfully ca
 * Resources: Investigation Guide
 * Rule Type: ES|QL
 
-*Version*: 1
+*Version*: 2
 
 *Rule authors*: 
 
@@ -115,17 +115,7 @@ The AWS integration must collect CloudTrail management events into `logs-aws.clo
 [source, js]
 ----------------------------------
 from logs-aws.cloudtrail-*
-| where KQL("""event.provider: "ec2.amazonaws.com" and event.action: "DescribeInstanceAttribute" and event.outcome: "success" and aws.cloudtrail.flattened.request_parameters.attribute: "userData" and source.ip: * and source.as.organization.name: * and not user.name: (*CrowdStrikeCSPMReader* or *OrcaSecurityRole* or *AikidoSecurityRole* or *streamsec-*) and not aws.cloudtrail.user_identity.invoked_by: ("AWS Internal" or "cloudformation.amazonaws.com" or "aidevops.amazonaws.com" or "elasticmapreduce.amazonaws.com" or "aiops.amazonaws.com")""")
-  and not (
-    user_agent.original like "*Terraform*"
-    and source.as.organization.name in (
-      "Amazon.com, Inc.",
-      "Google LLC",
-      "Microsoft Corporation",
-      "Verizon Business",
-      "AT&T Enterprises, LLC"
-    )
-  )
+| where KQL("""event.provider: "ec2.amazonaws.com" and event.action: "DescribeInstanceAttribute" and aws.cloudtrail.flattened.request_parameters.attribute: "userData" and source.ip: * and source.as.organization.name: * and not user.name: (*CrowdStrikeCSPMReader* or *OrcaSecurityRole* or *AikidoSecurityRole* or *streamsec-*) and not aws.cloudtrail.user_identity.invoked_by: ("AWS Internal" or "cloudformation.amazonaws.com" or "aidevops.amazonaws.com" or "elasticmapreduce.amazonaws.com" or "aiops.amazonaws.com")""")
 | grok aws.cloudtrail.request_parameters """instanceId=(?<Esql.instance_id>[^,}\]]+)"""
 | where Esql.instance_id is not null
 | stats

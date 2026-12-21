@@ -38,7 +38,7 @@ Identifies a short sequence of EC2 management APIs against the same instance tha
 * Platform: AWS
 * Service: AWS EC2
 
-*Version*: 2
+*Version*: 7
 
 *Rule authors*: 
 
@@ -123,17 +123,14 @@ FROM logs-aws.cloudtrail-*
 | WHERE event.provider == "ec2.amazonaws.com" 
     and event.outcome == "success"
     and aws.cloudtrail.user_identity.type != "AWSService"
-    and not (
-      user_agent.original like "*Terraform*"
-      or user_agent.original like "*Ansible*"
-      or user_agent.original like "*Pulumi*"
-    ) and not source.address in ("cloudformation.amazonaws.com", "servicecatalog.amazonaws.com")
+    and not source.address in ("cloudformation.amazonaws.com", "servicecatalog.amazonaws.com")
     and
   (
    event.action in ("StopInstances", "StartInstances") or 
    (event.action == "ModifyInstanceAttribute" and aws.cloudtrail.request_parameters like "*userData=*")
    )
-| grok aws.cloudtrail.request_parameters """instanceId=(?<Esql.instance_id>[^,}\]]+)"""
+| grok aws.cloudtrail.request_parameters """instanceId=(?<Esql_priv.instance_id>[^,}\]]+)"""
+| RENAME Esql_priv.instance_id AS Esql.instance_id
 | STATS Esql.event_action_unique_count = COUNT_DISTINCT(event.action), 
         Esql.event_action_values = VALUES(event.action) by Esql.instance_id, user.name, cloud.account.id, Esql.time_bucket = DATE_TRUNC(5 minute, @timestamp) , user_agent.original, source.ip, source.as.organization.name, source.geo.country_name
 | where Esql.event_action_unique_count == 3
