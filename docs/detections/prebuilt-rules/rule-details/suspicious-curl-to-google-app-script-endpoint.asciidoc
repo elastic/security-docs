@@ -10,9 +10,9 @@ Detects the use of curl to a Google Script endpoint for the purpose of downloadi
 * logs-endpoint.events.process-*
 * logs-endpoint.events.network-*
 
-*Severity*: high
+*Severity*: medium
 
-*Risk score*: 73
+*Risk score*: 47
 
 *Runs every*: 5m
 
@@ -40,7 +40,7 @@ Detects the use of curl to a Google Script endpoint for the purpose of downloadi
 * Rule Type: Event Correlation (EQL)
 * Platform: macOS
 
-*Version*: 3
+*Version*: 4
 
 *Rule authors*: 
 
@@ -106,8 +106,20 @@ Google Apps Script is a cloud-based development platform that allows users to ex
 [source, js]
 ----------------------------------
 sequence by process.entity_id with maxspan=15s
-  [process where host.os.type == "macos" and event.type == "start" and process.name in ("curl", "nscurl") and
-    not process.Ext.effective_parent.executable like "/Library/Kandji/Kandji Agent.app/Contents/Helpers/Kandji Library Manager.app/Contents/MacOS/kandji-library-manager"]
+  [process where host.os.type == "macos" and event.type == "start" and event.action == "exec" and process.name in ("curl", "nscurl") and
+    not process.Ext.effective_parent.executable like ("/Library/Application Support/JAMF/Jamf.app/Contents/MacOS/JamfDaemon.app/Contents/MacOS/JamfDaemon",
+                                                      "/Library/Application Support/JAMF/Jamf.app/Contents/MacOS/JamfManagementService.app/Contents/MacOS/JamfManagementService",
+                                                      "/usr/local/jamf/bin/jamf",
+                                                      "/opt/jc/bin/jumpcloud-agent",
+                                                      "/Library/Addigy/go-agent",
+                                                      "/Library/Addigy/auditor",
+                                                      "/Library/Intune/Microsoft Intune Agent.app/Contents/MacOS/IntuneMdmDaemon",
+                                                      "/Library/Application Support/Mosyle/MosyleMDM.app/Contents/MacOS/MosyleMDM",
+                                                      "/Library/Kandji/Kandji Agent.app/Contents/Helpers/Kandji Library Manager.app/Contents/MacOS/kandji-library-manager",
+                                                      "/Library/Iru/Iru Agent.app/Contents/Helpers/Iru Library Manager.app/Contents/MacOS/kandji-library-manager",
+                                                      "/usr/local/sbin/FileWave.app/Contents/MacOS/fwcld",
+                                                      "/Applications/NinjaRMMAgent/programfiles/ninjarmm-macagent",
+                                                      "/Library/Tanium/TaniumClient/TaniumClient")]
   [network where host.os.type == "macos" and event.type == "start" and process.name in ("curl", "nscurl") and 
     destination.domain in ("script.google.com", "script.google.com.")]
 

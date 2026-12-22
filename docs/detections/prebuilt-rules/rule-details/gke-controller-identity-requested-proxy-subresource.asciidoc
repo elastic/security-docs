@@ -1,0 +1,167 @@
+[[gke-controller-identity-requested-proxy-subresource]]
+=== GKE Controller Identity Requested Proxy Subresource
+
+Detects allowed requests to the pods, services, or nodes proxy subresource made by the generic-garbage-collector service account or the kube-controller-manager identity in GKE audit logs. These identities never legitimately proxy requests through the API server to workloads or kubelets. A proxy request from one of them indicates a server-side request forgery against the garbage collector, such as CVE-2026-126533, where a crafted owner reference name makes the garbage collector request an attacker-controlled pod's proxy subresource. The attacker's pod can then redirect the garbage collector's client and capture its bearer token.
+
+*Rule type*: esql
+
+*Rule indices*: None
+
+*Severity*: high
+
+*Risk score*: 73
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://research.jfrog.com/post/garbage-in-tokens-out/
+* https://kubernetes.io/docs/concepts/cluster-administration/proxies/
+
+*Tags*: 
+
+* Domain: Cloud
+* Domain: Kubernetes
+* Domain: Containers
+* Data Source: GCP
+* Data Source: Google Cloud Platform
+* Platform: GCP
+* Platform: Kubernetes
+* Use Case: Threat Detection
+* Use Case: Vulnerability
+* Tactic: Privilege Escalation
+* Tactic: Credential Access
+* Rule Type: ES|QL
+* Resources: Investigation Guide
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Investigation guide
+
+
+
+*Triage and analysis*
+
+
+
+*Investigating GKE Controller Identity Requested Proxy Subresource*
+
+
+GKE records Kubernetes API calls in Cloud Audit Logs under `service.name: k8s.io`, with the API method in
+`event.action` (for example `io.k8s.core.v1.pods.proxy.get`) and the caller in `client.user.email`. Unlike upstream
+audit logs there is one entry per request and no stage. The rule matches requests whose
+`authorization.k8s.io/decision` label is `allow`, even if the proxy request itself failed. The `proxy` subresource forwards a request from the API server to the target workload or
+kubelet, and control plane controllers do not use it. In CVE-2026-126533, a crafted owner reference name makes the
+garbage collector request an attacker pod's proxy subresource; the pod answers with a redirect that the garbage
+collector follows with its bearer token attached. On GKE the control plane is managed by Google, so exposure depends on
+the control plane version and on whether the managed control plane can reach the redirect target.
+
+
+*Possible investigation steps*
+
+
+- Use `cloud.project.id` to identify the project, then review `gcp.audit.resource_name` to identify the targeted
+  pod, service, or node and its namespace.
+- Check `event.outcome`. A successful proxy request warrants checking subsequent requests by the garbage collector
+  identity for evidence of credential exposure.
+- Identify who created the targeted pod or service, and what else that identity created recently. Look for objects
+  with owner reference names containing `/` or `%`.
+- Search for subsequent requests by the same identity from an unexpected source IP or with a user agent other than
+  `kube-controller-manager/`.
+- Check the cluster's GKE version against Google's fix for CVE-2026-126533.
+
+
+*False positive analysis*
+
+
+- No legitimate use is expected.
+
+
+*Response and remediation*
+
+
+- Delete the targeted pod or service and the object carrying the malformed owner reference.
+- Assume every Secret in the cluster is exposed and rotate high-value secrets.
+- Review DaemonSets, Deployments, and RBAC objects modified by the garbage collector identity and revert unauthorized
+  changes.
+- Upgrade the cluster to a patched GKE version, and engage Google Cloud Support to rotate control plane credentials if
+  the token may have leaked.
+
+
+==== Setup
+
+
+
+*Setup*
+
+
+The GCP Fleet integration with GKE audit logs is required for this rule. Proxy `get` requests are recorded as Data
+Access audit logs; confirm Data Access logs for the Kubernetes Engine API are enabled and exported.
+
+GKE audit logs do not carry a cluster name field, so alerts are scoped by `cloud.project.id`. Clusters in the same
+project share that scope.
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+FROM logs-gcp.audit-* METADATA _id, _index, _version
+| WHERE data_stream.dataset == "gcp.audit"
+    AND service.name == "k8s.io"
+    AND KQL("""gcp.audit.labels.authorization.k8s.io/decision:allow""")
+    AND client.user.email IN (
+      "system:serviceaccount:kube-system:generic-garbage-collector",
+      "system:kube-controller-manager"
+    )
+    AND (
+      event.action LIKE "io.k8s.core.v1.pods.proxy.*" OR
+      event.action LIKE "io.k8s.core.v1.services.proxy.*" OR
+      event.action LIKE "io.k8s.core.v1.nodes.proxy.*"
+    )
+| KEEP
+    @timestamp,
+    cloud.project.id,
+    client.user.email,
+    source.ip,
+    user_agent.original,
+    event.action,
+    event.outcome,
+    gcp.audit.resource_name,
+    data_stream.namespace,
+    _id,
+    _version,
+    _index
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Privilege Escalation
+** ID: TA0004
+** Reference URL: https://attack.mitre.org/tactics/TA0004/
+* Technique:
+** Name: Exploitation for Privilege Escalation
+** ID: T1068
+** Reference URL: https://attack.mitre.org/techniques/T1068/
+* Tactic:
+** Name: Credential Access
+** ID: TA0006
+** Reference URL: https://attack.mitre.org/tactics/TA0006/
+* Technique:
+** Name: Steal Application Access Token
+** ID: T1528
+** Reference URL: https://attack.mitre.org/techniques/T1528/

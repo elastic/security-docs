@@ -37,14 +37,12 @@ Adversaries may attempt to clear or disable the Bash command-line history in an 
 * Data Source: Elastic Endgame
 * Data Source: Auditd Manager
 * Resources: Investigation Guide
-* Noise: High
-* Performance: Normal
 * Profile: Aggressive
 * Rule Type: Event Correlation (EQL)
 * Platform: Linux
 * Platform: macOS
 
-*Version*: 112
+*Version*: 114
 
 *Rule authors*: 
 
@@ -123,19 +121,32 @@ For more details on adding a custom ingest pipeline refer - https://www.elastic.
 process where event.action in ("exec", "exec_event", "executed", "process_started") and event.type == "start" and
 (
   (
-    (process.args : ("rm", "echo") or
-    (process.args : "ln" and process.args : "-sf" and process.args : "/dev/null") or
-    (process.args : "truncate" and process.args : "-s0")
-  )
-    and process.args : (
+    (
+      process.args in ("rm", "echo") or
+      (process.args == "ln" and process.args == "-sf" and process.args == "/dev/null") or
+      (process.args == "truncate" and process.args == "-s0")
+    ) and
+    process.args like (
       ".bash_history", "/root/.bash_history", "/home/*/.bash_history","/Users/.bash_history", "/Users/*/.bash_history",
       ".zsh_history", "/root/.zsh_history", "/home/*/.zsh_history", "/Users/.zsh_history", "/Users/*/.zsh_history"
     )
   ) or
-  (process.args : "history" and process.args : "-c") or
-  (process.args : "export" and process.args : ("HISTFILE=/dev/null", "HISTFILESIZE=0")) or
-  (process.args : "unset" and process.args : "HISTFILE") or
-  (process.args : "set" and process.args : "history" and process.args : "+o")
+  (process.args == "history" and process.args == "-c") or
+  (process.args == "export" and process.args in ("HISTFILE=/dev/null", "HISTSIZE=0", "HISTFILESIZE=0", "HISTCONTROL=ignoreboth")) or
+  (process.args == "unset" and process.args == "HISTFILE") or
+  (process.args == "set" and process.args == "history" and process.args == "+o") or
+  (
+    process.name in ("bash", "dash", "ash", "sh", "tcsh", "csh", "zsh", "ksh", "fish", "mksh") and
+    process.args == "-c" and
+    (
+      process.command_line like (
+        "*HISTFILE=/dev/null*", "*HISTSIZE=0*", "*HISTFILESIZE=0*", "*HISTCONTROL=ignoreboth*",
+        "*unset HISTFILE*", "*set +o history*", "*history -c*"
+      ) or
+      process.args regex~ """(echo( (''|""))?|cat /dev/null) *> *(\.(bash|zsh)_history|(~|/root|/(home|Users)/[^/ ]+)/\.(bash|zsh)_history)""" or
+      process.args regex~ """truncate (-s ?0|--size(=| )0) +(\.(bash|zsh)_history|(~|/root|/(home|Users)/[^/ ]+)/\.(bash|zsh)_history)"""
+    )
+  )
 ) and not (
   process.executable like (
     "/usr/bin/timeout", "/usr/bin/kubectl", "/usr/bin/psql", "/usr/lib/postgresql/*/bin/psql", "/usr/bin/bazel", "/usr/bin/git",  "/usr/bin/jq", "/bin/grep"

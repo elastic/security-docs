@@ -47,7 +47,7 @@ This rule detects network events that may indicate the use of RDP traffic from t
 * Domain: Network
 * Data Source: Network Packet Capture
 
-*Version*: 113
+*Version*: 115
 
 *Rule authors*: 
 
@@ -71,6 +71,8 @@ This rule detects network events that may indicate the use of RDP traffic from t
 
 
 RDP allows administrators to remotely manage systems, but exposing it to the internet poses security risks. Adversaries exploit RDP for unauthorized access, often using it as an entry point for attacks. The detection rule identifies suspicious RDP traffic by monitoring TCP connections on port 3389 from external IPs, flagging potential threats for further investigation.
+
+Repeated observations of the same source IP, destination IP, and destination port are suppressed for one hour, including observations from different network data sources. A different source, destination, or destination port can generate a separate alert. Events missing a suppression field are not suppressed.
 
 
 *Possible investigation steps*
@@ -145,10 +147,13 @@ RDP allows administrators to remotely manage systems, but exposing it to the int
     192.168.0.0/16
   ) and
   not (
-    data_stream.dataset:"panw.panos" and (
+    (data_stream.dataset:panw.panos) and (
       event.action:("flow_dropped" or "flow_denied") or
-      network.application:("incomplete" or "insufficient-data" or "not-applicable")
+      network.application:("incomplete" or "insufficient-data" or "not-applicable" or "traceroute")
     )
+  ) and
+  not (
+    (data_stream.dataset:pfsense.log) and event.action:block
   )
 
 ----------------------------------

@@ -1,0 +1,75 @@
+[[shell-profile-modified-by-shell-or-file-utility]]
+=== Shell Profile Modified by Shell or File Utility
+
+Identifies a shell or a basic file utility such as cat or cp writing to a bash or zsh startup file on macOS, such as .bash_profile, .zshrc or the system-wide /etc/zshrc. Adversaries append commands to these files with a shell redirect so that a payload runs each time a user opens a shell. The shell profile modification rule excludes these writers because installers and users add environment settings the same way, so each match produces a building block signal for correlation.
+
+*Rule type*: eql
+
+*Rule indices*: 
+
+* logs-endpoint.events.file-*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: macOS
+* Use Case: Threat Detection
+* Tactic: Persistence
+* Data Source: Elastic Defend
+* Rule Type: BBR
+* Rule Type: Event Correlation (EQL)
+* Platform: macOS
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+file where host.os.type == "macos" and event.action == "modification" and
+  (
+    (file.path like ("/Users/*", "/private/var/root/*", "/var/root/*") and
+     file.name in (".bash_profile", ".bashrc", ".bash_login", ".profile",
+                   ".zshrc", ".zshenv", ".zprofile", ".zlogin")) or
+    file.path in ("/etc/profile", "/etc/bashrc", "/etc/zshrc", "/etc/zshenv", "/etc/zprofile", "/etc/zlogin",
+                  "/private/etc/profile", "/private/etc/bashrc", "/private/etc/zshrc", "/private/etc/zshenv",
+                  "/private/etc/zprofile", "/private/etc/zlogin")
+  ) and
+  process.name in ("bash", "sh", "zsh", "dash", "ksh", "tcsh", "csh", "cat", "cp", "tee", "echo", "printf")
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Persistence
+** ID: TA0003
+** Reference URL: https://attack.mitre.org/tactics/TA0003/
+* Technique:
+** Name: Event Triggered Execution
+** ID: T1546
+** Reference URL: https://attack.mitre.org/techniques/T1546/
+* Sub-technique:
+** Name: Unix Shell Configuration Modification
+** ID: T1546.004
+** Reference URL: https://attack.mitre.org/techniques/T1546/004/

@@ -1,0 +1,75 @@
+[[github-actions-runner-environment-harvesting]]
+=== GitHub Actions Runner Environment Harvesting
+
+Detects a common GitHub Actions runner credential-harvesting pattern in which a process discovers a runner PID and processes that runner's procfs environment from the same shell. The environment may contain workflow tokens and other secrets, and shell pipelines may normalize, filter, or redirect the harvested values.
+
+*Rule type*: query
+
+*Rule indices*: 
+
+* endgame-*
+* logs-crowdstrike.fdr*
+* logs-endpoint.events.process-*
+* logs-sentinel_one_cloud_funnel.*
+
+*Severity*: low
+
+*Risk score*: 21
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: None
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: Linux
+* Use Case: Threat Detection
+* Tactic: Credential Access
+* Data Source: Elastic Defend
+* Data Source: Elastic Endgame
+* Data Source: Crowdstrike
+* Data Source: SentinelOne
+* Rule Type: BBR
+* Rule Type: Custom Query (KQL)
+* Platform: Linux
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+event.category:process and host.os.type:linux and event.type:start and
+event.action:(ProcessRollup2 or exec or exec_event or start) and
+process.name:(ash or bash or busybox or csh or dash or fish or ksh or mksh or pwsh or sh or tcsh or zsh) and
+process.command_line:(*/proc/*/environ* and (*Runner.Listener* or *Runner.Worker* or *run.sh* or *runsvc*))
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Credential Access
+** ID: TA0006
+** Reference URL: https://attack.mitre.org/tactics/TA0006/
+* Technique:
+** Name: Unsecured Credentials
+** ID: T1552
+** Reference URL: https://attack.mitre.org/techniques/T1552/
+* Sub-technique:
+** Name: Credentials In Files
+** ID: T1552.001
+** Reference URL: https://attack.mitre.org/techniques/T1552/001/

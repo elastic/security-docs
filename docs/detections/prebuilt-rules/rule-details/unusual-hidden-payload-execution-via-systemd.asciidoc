@@ -1,0 +1,180 @@
+[[unusual-hidden-payload-execution-via-systemd]]
+=== Unusual Hidden Payload Execution via systemd
+
+Detects a previously unseen command line executed directly by systemd that references a hidden file or directory. Adversaries may configure systemd units to execute payloads stored in concealed filesystem locations for persistence or privilege escalation.
+
+*Rule type*: new_terms
+
+*Rule indices*: 
+
+* logs-endpoint.events.process*
+
+*Severity*: medium
+
+*Risk score*: 47
+
+*Runs every*: 5m
+
+*Searches indices from*: now-9m ({ref}/common-options.html#date-math[Date Math format], see also <<rule-schedule, `Additional look-back time`>>)
+
+*Maximum alerts per execution*: 100
+
+*References*: 
+
+* https://www.elastic.co/security-labs/primer-on-persistence-mechanisms
+* https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html
+
+*Tags*: 
+
+* Domain: Endpoint
+* OS: Linux
+* Use Case: Threat Detection
+* Tactic: Persistence
+* Tactic: Privilege Escalation
+* Data Source: Elastic Defend
+* Resources: Investigation Guide
+* Rule Type: New Terms
+* Platform: Linux
+
+*Version*: 1
+
+*Rule authors*: 
+
+* Elastic
+
+*Rule license*: Elastic License v2
+
+
+==== Investigation guide
+
+
+
+*Triage and analysis*
+
+
+> **Disclaimer**:
+> This investigation guide was created using generative AI technology and has been reviewed to improve its accuracy and relevance. While every effort has been made to ensure its quality, we recommend validating the content and adapting it to suit your specific environment and operational needs.
+
+
+*Investigating Unusual Hidden Payload Execution via systemd*
+
+
+Systemd can execute commands through services and through units activated by timers, paths, sockets, devices, or other
+events. Adversaries may configure a unit to launch a payload from a hidden file or directory, allowing the payload to
+run automatically under the privileges assigned to that unit.
+
+This rule identifies process arguments containing a hidden path component when the process is launched directly by
+systemd. It uses a new-terms comparison of the command line and host to highlight executions that have not appeared on
+that host during the history window. The rule does not restrict the number of process arguments, allowing it to detect
+interpreted scripts and payloads that require command-line options.
+
+
+*Possible investigation steps*
+
+
+- Review the complete command line, executable, arguments, user, working directory, and the referenced hidden path.
+- Identify the systemd unit responsible for the process. Inspect its fragment path, unit contents, drop-ins,
+  `ExecStart` directives, activation mechanism, effective user, and enablement state.
+- Determine whether the hidden artifact belongs to an approved package, application, deployment, or administrative
+  workflow. Compare its owner, permissions, hash, timestamps, and contents with package metadata and known-good hosts.
+- Review recent creation or modification of system and user unit files, daemon reloads, unit enablement, and unit starts.
+- Examine descendant processes, file activity, and network connections for additional suspicious behavior.
+- Correlate the event with authentication, privilege escalation, software installation, and configuration-management
+  activity on the host.
+
+
+*False positive analysis*
+
+
+- Some legitimate applications place executables or supporting files in hidden installation directories and launch them
+  through systemd.
+- A newly installed or changed service may produce a first-seen command line even when the activity is authorized.
+  Confirm the software provenance and change record before creating a narrowly scoped exception.
+
+
+*Response and remediation*
+
+
+- Isolate the host if the unit or hidden payload is unauthorized.
+- Preserve the unit files, drop-ins, payload, journal records, and related process telemetry before remediation.
+- Stop and disable the malicious unit, remove unauthorized artifacts, run `systemctl daemon-reload`, and verify that the
+  execution does not recur.
+- Investigate commands and connections produced by the payload and scope matching unit names, paths, hashes, and command
+  lines across the environment.
+- Restore affected configuration from trusted sources and rotate credentials exposed to the service or its descendants.
+
+
+==== Setup
+
+
+
+*Setup*
+
+
+This rule requires data coming in from Elastic Defend.
+
+
+*Elastic Defend Integration Setup*
+
+Elastic Defend is integrated into the Elastic Agent using Fleet. Upon configuration, the integration allows the Elastic
+Agent to monitor events on your host and send data to the Elastic Security app.
+
+
+*Prerequisite Requirements:*
+
+- Fleet is required.
+- To configure Fleet Server refer to the
+  https://www.elastic.co/guide/en/fleet/current/fleet-server.html[documentation].
+
+
+*The following steps should be executed in order to add the Elastic Defend integration on a Linux System:*
+
+- Go to the Kibana home page and click "Add integrations".
+- Search for "Elastic Defend" and select the integration.
+- Click "Add Elastic Defend".
+- Configure the integration name and optionally add a description.
+- Select "Traditional Endpoints" or "Cloud Workloads".
+- Select the "Complete EDR (Endpoint Detection and Response)" configuration preset to collect all events and
+  preventions.
+- Save the integration and enroll an Elastic Agent in the resulting policy.
+
+For more information, refer to the
+https://www.elastic.co/guide/en/security/current/install-endpoint.html[Elastic Defend documentation].
+
+
+==== Rule query
+
+
+[source, js]
+----------------------------------
+event.category:process and host.os.type:linux and event.type:start and event.action:exec and
+process.parent.name:systemd and process.args:*/.* and process.command_line:*
+
+----------------------------------
+
+*Framework*: MITRE ATT&CK^TM^
+
+* Tactic:
+** Name: Persistence
+** ID: TA0003
+** Reference URL: https://attack.mitre.org/tactics/TA0003/
+* Technique:
+** Name: Create or Modify System Process
+** ID: T1543
+** Reference URL: https://attack.mitre.org/techniques/T1543/
+* Sub-technique:
+** Name: Systemd Service
+** ID: T1543.002
+** Reference URL: https://attack.mitre.org/techniques/T1543/002/
+* Tactic:
+** Name: Privilege Escalation
+** ID: TA0004
+** Reference URL: https://attack.mitre.org/tactics/TA0004/
+* Technique:
+** Name: Create or Modify System Process
+** ID: T1543
+** Reference URL: https://attack.mitre.org/techniques/T1543/
+* Sub-technique:
+** Name: Systemd Service
+** ID: T1543.002
+** Reference URL: https://attack.mitre.org/techniques/T1543/002/
